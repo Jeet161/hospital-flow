@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { handleRoute } from "@/lib/http";
 import { authenticateRequest, requireRole } from "@/lib/auth/guard";
-import { StaffRole } from "@prisma/client";
+import { StaffRole } from "@/lib/generated/client";
 import { CounterService } from "@/lib/services/counter-service";
 import { updateCounterSchema } from "@/lib/contracts";
 
