@@ -17,7 +17,7 @@ import { memoryCache } from "@/lib/cache";
  *
  * Protected by CRON_SECRET bearer token.
  */
-export const NO_SHOW_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
+const NO_SHOW_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
 
 export const POST = handleRoute(async (req: NextRequest, { requestId }) => {
   const authHeader = req.headers.get("authorization");
