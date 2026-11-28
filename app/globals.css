@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #F1F7F5;
+  --foreground: #14342F;
+  --card: #FFFFFF;
+  --card-foreground: #14342F;
+  --primary: #0B7A66;
+  --primary-foreground: #FFFFFF;
+  --accent: #B45309;
+  --accent-foreground: #FFFFFF;
+  --border: #D1E5DE;
+  --muted: #E6F0EC;
+  --muted-foreground: #47665E;
+}
+
+.dark {
+  --background: #081C19;
+  --foreground: #EAF3F0;
+  --card: #0F2D28;
+  --card-foreground: #EAF3F0;
+  --primary: #14B8A6;
+  --primary-foreground: #081C19;
+  --accent: #F59E0B;
+  --accent-foreground: #081C19;
+  --border: #1E463E;
+  --muted: #14342F;
+  --muted-foreground: #8FAEA5;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  min-height: 100vh;
+}
+
+/* Accessible focus ring */
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

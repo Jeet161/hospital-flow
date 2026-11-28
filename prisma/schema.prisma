@@ -1,0 +1,214 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+  output          = "../lib/generated/client"
+}
+
+enum DepartmentCode {
+  R // Registration
+  C // Consultation
+  L // Lab
+  P // Pharmacy
+  K // Checkout
+}
+
+enum CounterStatus {
+  OPEN
+  CLOSED
+}
+
+enum VisitStatus {
+  OPEN
+  CLOSED
+}
+
+enum TokenState {
+  WAITING
+  CALLED
+  IN_SERVICE
+  COMPLETED
+  NO_SHOW
+}
+
+enum WaitEstimateStatus {
+  OK
+  LOW_CONFIDENCE
+  UNAVAILABLE
+}
+
+enum StaffRole {
+  RECEPTION
+  DEPARTMENT
+  ADMIN
+}
+
+model Department {
+  id                    String         @id @default(uuid())
+  code                  DepartmentCode @unique
+  name                  String         @unique
+  sortOrder             Int            @default(0)
+  defaultServiceMinutes Int            @default(5)
+  createdAt             DateTime       @default(now()) @db.Timestamptz()
+
+  counters              Counter[]
+  tokens                Token[]
+  auditEvents           AuditEvent[]
+
+  @@map("departments")
+}
+
+model Counter {
+  id              String        @id @default(uuid())
+  departmentId    String
+  label           String
+  status          CounterStatus @default(OPEN)
+  doctorName      String?
+  doctorAvailable Boolean       @default(true)
+  specialty       String?       // e.g. "Cardiology", "Emergency Relief", "Pediatrics"
+  onEmergencyLeave Boolean      @default(false)
+  createdAt       DateTime      @default(now()) @db.Timestamptz()
+
+  department      Department    @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  tokens          Token[]
+
+  @@index([departmentId, status])
+  @@map("counters")
+}
+
+model Visit {
+  id                   String      @id @default(uuid())
+  visitNumber          String      @unique // V-000123
+  status               VisitStatus @default(OPEN)
+  patientName          String?
+  patientPhone         String?
+  treatmentReason      String?     // e.g. "Chest pain & ECG check", "General health checkup"
+  trackerLinkHash      String      @unique
+  trackerLinkExpiresAt DateTime    @db.Timestamptz()
+  createdAt            DateTime    @default(now()) @db.Timestamptz()
+  closedAt             DateTime?   @db.Timestamptz()
+
+  tokens               Token[]
+
+  @@index([status, createdAt])
+  @@map("visits")
+}
+
+model Token {
+  id           String        @id @default(uuid())
+  visitId      String
+  departmentId String
+  number       String        // e.g. R-014, C-022
+  seq          Int
+  state        TokenState    @default(WAITING)
+  counterId    String?
+  assignedDoctorName String? // Doctor patient is meeting
+  treatmentNotes String?     // Clinical purpose or instructions
+  requeueCount Int           @default(0)
+  createdAt    DateTime      @default(now()) @db.Timestamptz()
+  calledAt     DateTime?     @db.Timestamptz()
+  startedAt    DateTime?     @db.Timestamptz()
+  completedAt  DateTime?     @db.Timestamptz()
+
+  visit        Visit         @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  department   Department    @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  counter      Counter?      @relation(fields: [counterId], references: [id], onDelete: SetNull)
+  waitEstimate WaitEstimate?
+  auditEvents  AuditEvent[]
+
+  @@unique([departmentId, seq])
+  @@index([departmentId, state, createdAt])
+  @@index([departmentId, completedAt])
+  @@index([visitId, state])
+  @@map("tokens")
+}
+
+model WaitEstimate {
+  tokenId    String             @id
+  minutes    Int?
+  status     WaitEstimateStatus @default(OK)
+  computedAt DateTime           @default(now()) @db.Timestamptz()
+  stale      Boolean            @default(false)
+
+  token      Token              @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+
+  @@map("wait_estimates")
+}
+
+model StaffUser {
+  id           String     @id @default(uuid())
+  username     String     @unique
+  passwordHash String
+  role         StaffRole
+  departmentId String?
+  active       Boolean    @default(true)
+  failedLogins Int        @default(0)
+  lockedUntil  DateTime?  @db.Timestamptz()
+  createdAt    DateTime   @default(now()) @db.Timestamptz()
+
+  sessions     Session[]
+
+  @@map("staff_users")
+}
+
+model Session {
+  id        String    @id @default(uuid())
+  userId    String
+  expiresAt DateTime  @db.Timestamptz()
+  revokedAt DateTime? @db.Timestamptz()
+  createdAt DateTime  @default(now()) @db.Timestamptz()
+
+  user      StaffUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
+}
+
+model IdempotencyKey {
+  key            String
+  route          String
+  requestHash    String
+  responseStatus Int
+  responseBody   String    @db.Text
+  createdAt      DateTime  @default(now()) @db.Timestamptz()
+  expiresAt      DateTime  @db.Timestamptz()
+
+  @@id([key, route])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+model AuditEvent {
+  id           String      @id @default(uuid())
+  at           DateTime    @default(now()) @db.Timestamptz()
+  actorUserId  String?
+  actorRole    String
+  action       String
+  tokenId      String?
+  departmentId String?
+  fromState    TokenState?
+  toState      TokenState?
+  requestId    String?
+  metadata     Json?
+
+  token        Token?      @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@index([at])
+  @@index([departmentId, at])
+  @@map("audit_events")
+}
+
+model RateLimit {
+  key         String   @id
+  windowStart DateTime @db.Timestamptz()
+  count       Int      @default(0)
+
+  @@index([windowStart])
+  @@map("rate_limits")
+}
