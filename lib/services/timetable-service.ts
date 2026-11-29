@@ -38,17 +38,17 @@ export interface PairedDoctorTimetable {
   leadDoctor: DoctorSchedule | null;
   secondaryDoctor: DoctorSchedule | null;
   totalWaiting: number;
-  overflowThreshold: number; // 3 patients
+  overflowThreshold: number; // 2 patients
   isOverflowActive: boolean;
 }
 
 export class TimetableService {
   /**
    * Capacity Threshold:
-   * Up to 3 patients in queue -> Lead doctor handles all.
-   * 4th patient onwards (> 3) -> Automatically routed / shared with Secondary doctor.
+   * Up to 2 patients in queue -> Lead doctor handles all.
+   * 3rd patient onwards (> 2) -> Automatically routed / shared with Secondary doctor.
    */
-  static OVERFLOW_CAPACITY = 3;
+  static OVERFLOW_CAPACITY = 2;
   static AVG_CONSULTATION_MINUTES = 12;
 
   /**
@@ -86,8 +86,8 @@ export class TimetableService {
    * Build smart timetable schedule for a given specialty.
    * If Lead has an emergency: ALL patients automatically transfer to Secondary doctor.
    * If Lead is normal:
-   *   - Slots 1, 2, 3 -> Lead Doctor
-   *   - Slots 4, 5, 6... (> 3 patients) -> Secondary Doctor (Overflow Activation)
+   *   - Slots 1, 2 -> Lead Doctor
+   *   - Slots 3, 4, 5... (> 2 patients) -> Secondary Doctor (Overflow Activation)
    * Timetable recalculates exact chronological arrival and estimated call times!
    */
   static async getSpecialtyTimetable(

@@ -178,11 +178,11 @@ export class QueueService {
               // Lead doctor serves the head of queue (positions 1, 2, 3...)
               nextToken = waitingForSpecialty[0];
             } else {
-              // Secondary doctor serves patients from position 4 onwards (> 3 overflow)
-              // If queue <= 3, secondary doctor only steps in if Lead is occupied
-              if (waitingForSpecialty.length > 3) {
-                // Pick the overflow patient (4th in line, index 3), or earliest uncalled overflow
-                nextToken = waitingForSpecialty[3] || waitingForSpecialty[0];
+              // Secondary doctor serves patients from position 3 onwards (> 2 overflow)
+              // If queue <= 2, secondary doctor only steps in if Lead is occupied
+              if (waitingForSpecialty.length > 2) {
+                // Pick the overflow patient (3rd in line, index 2), or earliest uncalled overflow
+                nextToken = waitingForSpecialty[2] || waitingForSpecialty[0];
               } else {
                 // If Lead already has an active patient, secondary assists with the remaining waiting patient
                 nextToken = waitingForSpecialty[0];

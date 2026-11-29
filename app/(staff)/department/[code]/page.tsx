@@ -897,18 +897,18 @@ export default function DepartmentWorkspacePage({
                     </div>
                     <p className="text-xs text-teal-900/70 mt-0.5">
                       Specialty: <strong className="text-teal-950">{selectedCounter.specialty}</strong> • Auto-Overflow Threshold:{" "}
-                      <strong>3 Patients</strong>
+                      <strong>2 Patients</strong>
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2">
                     {tt.isOverflowActive ? (
                       <span className="px-2.5 py-1 bg-amber-100 text-amber-900 border border-amber-300 rounded-full text-xs font-bold animate-pulse">
-                        ⚡ 3+ Overflow Active (Sharing Queue)
+                        ⚡ 2+ Overflow Active (Sharing Queue)
                       </span>
                     ) : (
                       <span className="px-2.5 py-1 bg-teal-50 text-teal-800 border border-teal-200 rounded-full text-xs font-semibold">
-                        Lead Attending Queue (≤3 Patients)
+                        Lead Attending Queue (≤2 Patients)
                       </span>
                     )}
                   </div>
@@ -986,7 +986,7 @@ export default function DepartmentWorkspacePage({
                                 <span className="font-bold text-teal-950">{slot.patientName}</span>
                                 {slot.isOverflow && (
                                   <span className="ml-1.5 px-1.5 py-0.2 bg-amber-100 text-amber-900 rounded text-[9px] font-bold">
-                                    3+ Overflow
+                                    2+ Overflow
                                   </span>
                                 )}
                               </div>
