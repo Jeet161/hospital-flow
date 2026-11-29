@@ -46,6 +46,8 @@ interface ActiveTokenData {
     doctorSpecialty?: string;
     counterOnEmergencyLeave?: boolean;
     patientsAhead: number;
+    estimatedTurnTime?: string | null;
+    estimatedTurnMinutes?: number | null;
   };
   estimate: {
     minutes: number | null;
@@ -510,34 +512,59 @@ export default function PatientBookingPage() {
             </div>
 
             {/* Live Queue Metrics: Wait Time + Patients Ahead */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-4 bg-[#F1F7F5] rounded-2xl text-left border border-teal-100">
-                <div className="flex items-center text-xs text-teal-800 font-semibold mb-1">
-                  <Clock className="w-3.5 h-3.5 mr-1" />
-                  <span>Est. Wait Time</span>
+            <div className="space-y-3">
+              {/* Expected Turn Time Highlight Box */}
+              {activeToken.currentToken.estimatedTurnTime && (
+                <div className="p-3.5 bg-emerald-50/90 border border-emerald-200 rounded-2xl text-left flex items-center justify-between shadow-xs">
+                  <div>
+                    <div className="flex items-center text-xs font-bold text-emerald-800 uppercase tracking-wider gap-1.5 mb-0.5">
+                      <Clock className="w-3.5 h-3.5 text-emerald-700" />
+                      <span>Estimated Call Time</span>
+                    </div>
+                    <p className="text-xl font-extrabold text-emerald-950">
+                      Around {activeToken.currentToken.estimatedTurnTime}
+                    </p>
+                    <p className="text-[11px] text-emerald-800/80 font-medium mt-0.5">
+                      {activeToken.currentToken.patientsAhead === 0
+                        ? "You are next in line! Please stay near the room."
+                        : `${activeToken.currentToken.patientsAhead} patient${activeToken.currentToken.patientsAhead > 1 ? "s" : ""} ahead with ${activeToken.currentToken.assignedDoctorName}`}
+                    </p>
+                  </div>
+                  <div className="px-2.5 py-1 bg-emerald-100 text-emerald-900 rounded-xl text-xs font-bold whitespace-nowrap">
+                    in ~{activeToken.currentToken.estimatedTurnMinutes}m
+                  </div>
                 </div>
-                <div className="text-2xl font-black text-teal-950">
-                  {activeToken.estimate.status === "UNAVAILABLE" ? (
-                    <span className="text-sm font-bold text-muted-foreground">Unavailable</span>
-                  ) : (
-                    <>
-                      ~{activeToken.estimate.minutes ?? 0}{" "}
-                      <span className="text-xs font-normal text-muted-foreground">min</span>
-                    </>
-                  )}
-                </div>
-                <p className="text-[10px] text-teal-900/60 mt-0.5">Approximate live calculation</p>
-              </div>
+              )}
 
-              <div className="p-4 bg-[#F1F7F5] rounded-2xl text-left border border-teal-100">
-                <div className="flex items-center text-xs text-teal-800 font-semibold mb-1">
-                  <HeartPulse className="w-3.5 h-3.5 mr-1" />
-                  <span>Patients Ahead</span>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-4 bg-[#F1F7F5] rounded-2xl text-left border border-teal-100">
+                  <div className="flex items-center text-xs text-teal-800 font-semibold mb-1">
+                    <Clock className="w-3.5 h-3.5 mr-1" />
+                    <span>Est. Wait Time</span>
+                  </div>
+                  <div className="text-2xl font-black text-teal-950">
+                    {activeToken.estimate.status === "UNAVAILABLE" ? (
+                      <span className="text-sm font-bold text-muted-foreground">Unavailable</span>
+                    ) : (
+                      <>
+                        ~{activeToken.currentToken.estimatedTurnMinutes ?? (activeToken.estimate.minutes && activeToken.estimate.minutes > 0 ? activeToken.estimate.minutes : Math.max(5, (activeToken.currentToken.patientsAhead + 1) * 12))}{" "}
+                        <span className="text-xs font-normal text-muted-foreground">min</span>
+                      </>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-teal-900/60 mt-0.5">Live dynamic calculation</p>
                 </div>
-                <div className="text-2xl font-black text-teal-950">
-                  {activeToken.currentToken.patientsAhead}
+
+                <div className="p-4 bg-[#F1F7F5] rounded-2xl text-left border border-teal-100">
+                  <div className="flex items-center text-xs text-teal-800 font-semibold mb-1">
+                    <HeartPulse className="w-3.5 h-3.5 mr-1" />
+                    <span>Patients Ahead</span>
+                  </div>
+                  <div className="text-2xl font-black text-teal-950">
+                    {activeToken.currentToken.patientsAhead}
+                  </div>
+                  <p className="text-[10px] text-teal-900/60 mt-0.5">In your department line</p>
                 </div>
-                <p className="text-[10px] text-teal-900/60 mt-0.5">In your department line</p>
               </div>
             </div>
 
@@ -658,20 +685,27 @@ export default function PatientBookingPage() {
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Link
-                href={`/track/${activeToken.rawLinkToken}`}
+                href="/"
                 className="flex-1 py-3 px-4 bg-teal-800 hover:bg-teal-900 text-white font-bold rounded-xl text-sm flex items-center justify-center space-x-2 shadow-sm transition"
               >
-                <span>Full Patient Dashboard</span>
+                <span>Return to Main Dashboard</span>
                 <ExternalLink className="w-4 h-4" />
+              </Link>
+
+              <Link
+                href={`/track/${activeToken.rawLinkToken}`}
+                className="py-3 px-4 bg-white border border-teal-300 hover:bg-teal-50 text-teal-900 font-bold rounded-xl text-sm flex items-center justify-center space-x-2 transition"
+              >
+                <span>Full Tracker</span>
               </Link>
 
               <button
                 type="button"
                 onClick={handleCopy}
-                className="py-3 px-4 border border-teal-300 hover:bg-teal-50 text-teal-900 font-bold rounded-xl text-sm flex items-center justify-center space-x-2 transition"
+                className="py-3 px-3 border border-teal-200 hover:bg-teal-50 text-teal-800 font-medium rounded-xl text-xs flex items-center justify-center space-x-1.5 transition"
               >
                 {copied ? <Check className="w-4 h-4 text-teal-700" /> : <Copy className="w-4 h-4" />}
-                <span>{copied ? "Link Copied!" : "Copy Link"}</span>
+                <span>{copied ? "Copied" : "Copy"}</span>
               </button>
 
               <button

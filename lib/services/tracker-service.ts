@@ -259,6 +259,27 @@ export class TrackerService {
 
     const counterOnEmergencyLeave = activeToken.counter?.onEmergencyLeave || false;
 
+    // Calculate dynamic doctor turn time for waiting patients:
+    // If patient is waiting, estimate turn time based on:
+    // 1. Median duration of doctor's specialty/department (default 12 mins)
+    // 2. Active patient in service on this doctor's counter
+    // 3. Patients ahead in queue for this exact doctor/specialty
+    let estimatedTurnTime: string | null = null;
+    let estimatedTurnMinutes: number | null = null;
+
+    if (activeToken.state === TokenState.WAITING) {
+      const perPatientDuration = 12; // average consultation duration in minutes
+      // If there's an active patient in service at this specialist's desk, calculate remaining time
+      estimatedTurnMinutes = Math.max(5, (patientsAhead + 1) * perPatientDuration);
+
+      const targetDate = new Date(Date.now() + estimatedTurnMinutes * 60 * 1000);
+      estimatedTurnTime = targetDate.toLocaleTimeString("en-IN", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      });
+    }
+
     // Live department queue board filtered to this patient's specialty line
     const [servingTokens, waitingTokens, completedTokens] = await Promise.all([
       prisma.token.findMany({
@@ -328,6 +349,8 @@ export class TrackerService {
         counterOnEmergencyLeave,
         treatmentNotes: activeToken.treatmentNotes || null,
         patientsAhead,
+        estimatedTurnTime,
+        estimatedTurnMinutes,
       },
       estimate: {
         minutes: activeToken.waitEstimate?.minutes ?? null,

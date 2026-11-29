@@ -36,6 +36,8 @@ interface TrackerData {
     counterOnEmergencyLeave?: boolean;
     treatmentNotes?: string | null;
     patientsAhead: number;
+    estimatedTurnTime?: string | null;
+    estimatedTurnMinutes?: number | null;
   };
   estimate: {
     minutes: number | null;
@@ -273,36 +275,61 @@ export default function PatientTrackerPage({
             )}
 
             {currentToken.state === "WAITING" && (
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                {/* Wait time box */}
-                <div className="p-4 bg-[#F1F7F5] rounded-2xl text-left border border-teal-100">
-                  <div className="flex items-center text-xs text-teal-800 font-semibold mb-1">
-                    <Clock className="w-3.5 h-3.5 mr-1" />
-                    <span>Est. Wait Time</span>
+              <div className="space-y-3 pt-1">
+                {/* Expected Turn Time Highlight Box */}
+                {currentToken.estimatedTurnTime && (
+                  <div className="p-4 bg-emerald-50/80 border border-emerald-200/80 rounded-2xl text-left flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center text-xs font-bold text-emerald-800 uppercase tracking-wider gap-1.5 mb-0.5">
+                        <Clock className="w-3.5 h-3.5 text-emerald-700" />
+                        <span>Estimated Call Time</span>
+                      </div>
+                      <p className="text-xl font-extrabold text-emerald-950">
+                        Around {currentToken.estimatedTurnTime}
+                      </p>
+                      <p className="text-[11px] text-emerald-800/80 font-medium mt-0.5">
+                        {currentToken.patientsAhead === 0
+                          ? "You are next in line! Please stay near the room."
+                          : `${currentToken.patientsAhead} patient${currentToken.patientsAhead > 1 ? "s" : ""} ahead of you with ${currentToken.assignedDoctorName}`}
+                      </p>
+                    </div>
+                    <div className="px-3 py-1.5 bg-emerald-100 text-emerald-900 rounded-xl text-xs font-bold whitespace-nowrap shadow-xs">
+                      in ~{currentToken.estimatedTurnMinutes}m
+                    </div>
                   </div>
-                  <div className="text-2xl font-black text-teal-950">
-                    {estimate.status === "UNAVAILABLE" ? (
-                      <span className="text-base font-bold text-muted-foreground">Unavailable</span>
-                    ) : (
-                      <>
-                        ~{estimate.minutes ?? 0}{" "}
-                        <span className="text-xs font-normal text-muted-foreground">min</span>
-                      </>
-                    )}
-                  </div>
-                  <p className="text-[10px] text-teal-900/60 mt-1 font-medium">Approximate</p>
-                </div>
+                )}
 
-                {/* Ahead in queue box */}
-                <div className="p-4 bg-[#F1F7F5] rounded-2xl text-left border border-teal-100">
-                  <div className="flex items-center text-xs text-teal-800 font-semibold mb-1">
-                    <Users className="w-3.5 h-3.5 mr-1" />
-                    <span>Patients Ahead</span>
+                <div className="grid grid-cols-2 gap-3">
+                  {/* Wait time box */}
+                  <div className="p-4 bg-[#F1F7F5] rounded-2xl text-left border border-teal-100">
+                    <div className="flex items-center text-xs text-teal-800 font-semibold mb-1">
+                      <Clock className="w-3.5 h-3.5 mr-1" />
+                      <span>Est. Wait Time</span>
+                    </div>
+                    <div className="text-2xl font-black text-teal-950">
+                      {estimate.status === "UNAVAILABLE" ? (
+                        <span className="text-base font-bold text-muted-foreground">Unavailable</span>
+                      ) : (
+                        <>
+                          ~{currentToken.estimatedTurnMinutes ?? estimate.minutes ?? 0}{" "}
+                          <span className="text-xs font-normal text-muted-foreground">min</span>
+                        </>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-teal-900/60 mt-1 font-medium">Dynamic Calculation</p>
                   </div>
-                  <div className="text-2xl font-black text-teal-950">
-                    {currentToken.patientsAhead}
+
+                  {/* Ahead in queue box */}
+                  <div className="p-4 bg-[#F1F7F5] rounded-2xl text-left border border-teal-100">
+                    <div className="flex items-center text-xs text-teal-800 font-semibold mb-1">
+                      <Users className="w-3.5 h-3.5 mr-1" />
+                      <span>Patients Ahead</span>
+                    </div>
+                    <div className="text-2xl font-black text-teal-950">
+                      {currentToken.patientsAhead}
+                    </div>
+                    <p className="text-[10px] text-teal-900/60 mt-1 font-medium">For this specialist</p>
                   </div>
-                  <p className="text-[10px] text-teal-900/60 mt-1 font-medium">In your queue</p>
                 </div>
               </div>
             )}
