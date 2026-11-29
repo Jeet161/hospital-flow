@@ -254,15 +254,24 @@ export default function DepartmentWorkspacePage({
     setErrorMessage(null);
     setSuccessNotice(null);
 
-    // Optimistic UI: Find head waiting token for this doctor's specialty and assign immediately
-    const headToken = doctorWaitingTokens[0];
-    if (headToken) {
+    // Optimistic UI: Find token scheduled for this desk from timetable and assign immediately
+    const isLead = selectedCounter
+      ? selectedCounter.label.toLowerCase().includes("lead") || !selectedCounter.label.toLowerCase().includes("secondary")
+      : true;
+    const activeTimetable = selectedCounter?.specialty ? deptData.pairedTimetables?.[selectedCounter.specialty] : null;
+    const myDoctorSchedule = isLead ? activeTimetable?.leadDoctor : activeTimetable?.secondaryDoctor;
+    const myNextSlot = myDoctorSchedule?.timetable?.[0];
+    const targetToken = myNextSlot
+      ? doctorWaitingTokens.find((t) => t.id === myNextSlot.tokenId) || doctorWaitingTokens[0]
+      : doctorWaitingTokens[0];
+
+    if (targetToken) {
       setDeptData((prev) => {
         if (!prev) return prev;
         return {
           ...prev,
           tokens: prev.tokens.map((t) =>
-            t.id === headToken.id
+            t.id === targetToken.id
               ? { ...t, state: "CALLED", counterId: selectedCounterId }
               : t
           ),
@@ -280,7 +289,7 @@ export default function DepartmentWorkspacePage({
       if (!res.ok) {
         throw new Error(data.error?.message || "Failed to call next patient");
       }
-      setSuccessNotice(`Called token ${data.token?.number || headToken?.number || "next patient"}`);
+      setSuccessNotice(`Called token ${data.token?.number || targetToken?.number || "next patient"}`);
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Error calling next token");
     } finally {
@@ -491,6 +500,16 @@ export default function DepartmentWorkspacePage({
     (t) => t.state === "WAITING" && matchesDoctorSpecialty(t.visit?.treatmentReason, selectedCounter?.specialty)
   );
 
+  const selectedTimetable = selectedCounter?.specialty ? deptData.pairedTimetables?.[selectedCounter.specialty] : null;
+  const isLeadDesk = selectedCounter
+    ? selectedCounter.label.toLowerCase().includes("lead") || !selectedCounter.label.toLowerCase().includes("secondary")
+    : true;
+  const myDeskScheduledCount = doctorWaitingTokens.length === 0
+    ? 0
+    : selectedTimetable
+    ? (isLeadDesk ? selectedTimetable.leadDoctor?.timetable?.length : selectedTimetable.secondaryDoctor?.timetable?.length) ?? 0
+    : doctorWaitingTokens.length;
+
   const activeToken = deptData.tokens.find(
     (t) => (t.state === "CALLED" || t.state === "IN_SERVICE") && t.counterId === selectedCounterId
   );
@@ -520,6 +539,14 @@ export default function DepartmentWorkspacePage({
                 const specTokens = deptData.tokens.filter(
                   (t) => t.state === "WAITING" && matchesDoctorSpecialty(t.visit?.treatmentReason, c.specialty)
                 );
+                const tt = c.specialty ? deptData.pairedTimetables?.[c.specialty] : null;
+                const isCounterLead = c.label.toLowerCase().includes("lead") || !c.label.toLowerCase().includes("secondary");
+                const scheduledForDoctor = specTokens.length === 0
+                  ? 0
+                  : tt
+                  ? (isCounterLead ? tt.leadDoctor?.timetable?.length : tt.secondaryDoctor?.timetable?.length) ?? 0
+                  : specTokens.length;
+
                 const shortDoctorName = c.doctorName
                   ? (c.doctorName.split(",")[0] || c.doctorName).replace("Dr. ", "Dr. ")
                   : c.label;
@@ -582,11 +609,11 @@ export default function DepartmentWorkspacePage({
                       <span className={`px-1.5 py-0.2 rounded font-black ${
                         isSelected
                           ? "bg-teal-950 text-teal-100"
-                          : specTokens.length > 0
+                          : scheduledForDoctor > 0
                           ? "bg-teal-200 text-teal-950"
                           : "bg-gray-100 text-gray-600"
                       }`}>
-                        {specTokens.length}
+                        {scheduledForDoctor}
                       </span>
                     </div>
                   </button>
@@ -856,7 +883,7 @@ export default function DepartmentWorkspacePage({
                 <p className="text-sm text-teal-900/60 font-medium">No patient currently at this desk.</p>
                 <button
                   type="button"
-                  disabled={!!pendingAction || doctorWaitingTokens.length === 0}
+                  disabled={!!pendingAction || myDeskScheduledCount === 0}
                   onClick={handleCallNext}
                   className="py-3.5 px-8 bg-teal-800 hover:bg-teal-900 text-white font-black rounded-2xl text-base shadow-sm inline-flex items-center space-x-2 disabled:opacity-40 transition active:scale-95"
                 >
@@ -869,7 +896,7 @@ export default function DepartmentWorkspacePage({
                     <>
                       <PhoneCall className="w-5 h-5" />
                       <span>
-                        Call Next {specialtyDisplay} Patient ({doctorWaitingTokens.length} waiting)
+                        Call Next {specialtyDisplay} Patient ({myDeskScheduledCount} waiting)
                       </span>
                     </>
                   )}
@@ -897,18 +924,18 @@ export default function DepartmentWorkspacePage({
                     </div>
                     <p className="text-xs text-teal-900/70 mt-0.5">
                       Specialty: <strong className="text-teal-950">{selectedCounter.specialty}</strong> • Auto-Overflow Threshold:{" "}
-                      <strong>2 Patients</strong>
+                      <strong>3 Patients</strong>
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2">
                     {tt.isOverflowActive ? (
                       <span className="px-2.5 py-1 bg-amber-100 text-amber-900 border border-amber-300 rounded-full text-xs font-bold animate-pulse">
-                        ⚡ 2+ Overflow Active (Sharing Queue)
+                        ⚡ 3+ Overflow Active (Sharing Queue)
                       </span>
                     ) : (
                       <span className="px-2.5 py-1 bg-teal-50 text-teal-800 border border-teal-200 rounded-full text-xs font-semibold">
-                        Lead Attending Queue (≤2 Patients)
+                        Lead Attending Queue (≤3 Patients)
                       </span>
                     )}
                   </div>
@@ -986,7 +1013,7 @@ export default function DepartmentWorkspacePage({
                                 <span className="font-bold text-teal-950">{slot.patientName}</span>
                                 {slot.isOverflow && (
                                   <span className="ml-1.5 px-1.5 py-0.2 bg-amber-100 text-amber-900 rounded text-[9px] font-bold">
-                                    2+ Overflow
+                                    3+ Overflow
                                   </span>
                                 )}
                               </div>
@@ -1134,7 +1161,7 @@ export default function DepartmentWorkspacePage({
                     : "Specialty Waiting Line"}
                 </h2>
                 <span className="px-2 py-0.5 bg-teal-800 text-white text-[11px] font-black rounded-full">
-                  {doctorWaitingTokens.length} waiting
+                  {myDeskScheduledCount} scheduled for this desk ({doctorWaitingTokens.length} total in specialty)
                 </span>
               </div>
               <p className="text-[11px] text-teal-900/60 mt-0.5">

@@ -38,17 +38,17 @@ export interface PairedDoctorTimetable {
   leadDoctor: DoctorSchedule | null;
   secondaryDoctor: DoctorSchedule | null;
   totalWaiting: number;
-  overflowThreshold: number; // 2 patients
+  overflowThreshold: number; // 3 patients
   isOverflowActive: boolean;
 }
 
 export class TimetableService {
   /**
    * Capacity Threshold:
-   * Up to 2 patients in queue -> Lead doctor handles all.
-   * 3rd patient onwards (> 2) -> Automatically routed / shared with Secondary doctor.
+   * Up to 3 patients in queue -> Lead doctor handles all (1st, 2nd, 3rd).
+   * 4th patient onwards (> 3) -> Automatically routed / shared with Secondary doctor.
    */
-  static OVERFLOW_CAPACITY = 2;
+  static OVERFLOW_CAPACITY = 3;
   static AVG_CONSULTATION_MINUTES = 12;
 
   /**
@@ -56,6 +56,49 @@ export class TimetableService {
    */
   static isLeadCounter(label: string): boolean {
     return label.toLowerCase().includes("lead") || !label.toLowerCase().includes("secondary");
+  }
+
+  /**
+   * Derive Prisma visit filter matching the requested specialty to isolate tokens.
+   */
+  static getSpecialtyVisitFilter(spec: string): any {
+    const s = spec.toLowerCase();
+    if (s.includes("cardio") || s.includes("heart")) {
+      return { OR: [{ treatmentReason: { contains: "cardio", mode: "insensitive" } }, { treatmentReason: { contains: "heart", mode: "insensitive" } }] };
+    }
+    if (s.includes("ortho") || s.includes("bone") || s.includes("joint")) {
+      return { OR: [{ treatmentReason: { contains: "ortho", mode: "insensitive" } }, { treatmentReason: { contains: "bone", mode: "insensitive" } }, { treatmentReason: { contains: "joint", mode: "insensitive" } }] };
+    }
+    if (s.includes("pediatric") || s.includes("child")) {
+      return { OR: [{ treatmentReason: { contains: "pediatric", mode: "insensitive" } }, { treatmentReason: { contains: "child", mode: "insensitive" } }] };
+    }
+    if (s.includes("derma") || s.includes("skin") || s.includes("allergy")) {
+      return { OR: [{ treatmentReason: { contains: "derma", mode: "insensitive" } }, { treatmentReason: { contains: "skin", mode: "insensitive" } }, { treatmentReason: { contains: "allergy", mode: "insensitive" } }] };
+    }
+    if (s.includes("general") || s.includes("physician")) {
+      return { OR: [{ treatmentReason: { contains: "general", mode: "insensitive" } }, { treatmentReason: { contains: "physician", mode: "insensitive" } }] };
+    }
+    if (s.includes("cbc") || s.includes("blood count")) {
+      return { OR: [{ treatmentReason: { contains: "cbc", mode: "insensitive" } }, { treatmentReason: { contains: "blood count", mode: "insensitive" } }] };
+    }
+    if (s.includes("lipid") || s.includes("cholesterol")) {
+      return { OR: [{ treatmentReason: { contains: "lipid", mode: "insensitive" } }, { treatmentReason: { contains: "cholesterol", mode: "insensitive" } }] };
+    }
+    if (s.includes("glucose") || s.includes("hba1c") || s.includes("diabetes")) {
+      return { OR: [{ treatmentReason: { contains: "glucose", mode: "insensitive" } }, { treatmentReason: { contains: "hba1c", mode: "insensitive" } }, { treatmentReason: { contains: "diabetes", mode: "insensitive" } }] };
+    }
+    if (s.includes("lft") || s.includes("kft") || s.includes("liver") || s.includes("kidney")) {
+      return { OR: [{ treatmentReason: { contains: "lft", mode: "insensitive" } }, { treatmentReason: { contains: "kft", mode: "insensitive" } }, { treatmentReason: { contains: "liver", mode: "insensitive" } }, { treatmentReason: { contains: "kidney", mode: "insensitive" } }] };
+    }
+    if (s.includes("thyroid") || s.includes("tsh")) {
+      return { OR: [{ treatmentReason: { contains: "thyroid", mode: "insensitive" } }, { treatmentReason: { contains: "tsh", mode: "insensitive" } }] };
+    }
+    if (s.includes("urine")) {
+      return { OR: [{ treatmentReason: { contains: "urine", mode: "insensitive" } }] };
+    }
+    const firstPart = s.split("(")[0] ?? "";
+    const clean = (firstPart.split("/")[0] ?? "").trim();
+    return clean ? { treatmentReason: { contains: clean, mode: "insensitive" } } : undefined;
   }
 
   /**
@@ -86,8 +129,8 @@ export class TimetableService {
    * Build smart timetable schedule for a given specialty.
    * If Lead has an emergency: ALL patients automatically transfer to Secondary doctor.
    * If Lead is normal:
-   *   - Slots 1, 2 -> Lead Doctor
-   *   - Slots 3, 4, 5... (> 2 patients) -> Secondary Doctor (Overflow Activation)
+   *   - Slots 1, 2, 3 -> Lead Doctor (First 3 patients)
+   *   - Slots 4, 5, 6... (> 3 patients) -> Secondary Doctor (Overflow Activation)
    * Timetable recalculates exact chronological arrival and estimated call times!
    */
   static async getSpecialtyTimetable(
@@ -96,6 +139,7 @@ export class TimetableService {
     specialtyVisitFilter?: any
   ): Promise<PairedDoctorTimetable> {
     const { lead, secondary } = await this.getPairedDoctors(departmentId, specialtyKeyword);
+    const effectiveFilter = specialtyVisitFilter ?? this.getSpecialtyVisitFilter(specialtyKeyword);
 
     // Fetch all active and waiting tokens for this specialty in arrival order
     const [activeTokens, waitingTokens] = await Promise.all([
@@ -103,7 +147,7 @@ export class TimetableService {
         where: {
           departmentId,
           state: { in: [TokenState.CALLED, TokenState.IN_SERVICE] },
-          ...(specialtyVisitFilter ? { visit: specialtyVisitFilter } : {}),
+          ...(effectiveFilter ? { visit: effectiveFilter } : {}),
         },
         include: { counter: true, visit: true },
         orderBy: { calledAt: "asc" },
@@ -112,7 +156,7 @@ export class TimetableService {
         where: {
           departmentId,
           state: TokenState.WAITING,
-          ...(specialtyVisitFilter ? { visit: specialtyVisitFilter } : {}),
+          ...(effectiveFilter ? { visit: effectiveFilter } : {}),
         },
         include: { counter: true, visit: true },
         orderBy: [{ createdAt: "asc" }, { seq: "asc" }],
