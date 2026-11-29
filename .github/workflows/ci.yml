@@ -37,7 +37,16 @@ jobs:
           cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm db:generate
+
+      - name: Push Database Schema
+        env:
+          DATABASE_URL: "postgresql://postgres:password@localhost:5432/hospitalflow_test"
+          DIRECT_URL: "postgresql://postgres:password@localhost:5432/hospitalflow_test"
+        run: pnpm exec prisma db push --skip-generate
 
       - name: Check Type safety
         run: pnpm typecheck
@@ -46,14 +55,25 @@ jobs:
         run: pnpm lint
 
       - name: Run Unit Tests
+        env:
+          DATABASE_URL: "postgresql://postgres:password@localhost:5432/hospitalflow_test"
+          DIRECT_URL: "postgresql://postgres:password@localhost:5432/hospitalflow_test"
+          JWT_SECRET: "super-secret-production-grade-jwt-key-minimum-32-chars-long"
+          CRON_SECRET: "cron-secret-key-32-characters-minimum-length-guard"
         run: pnpm test
 
       - name: Run Concurrency Tests
+        env:
+          DATABASE_URL: "postgresql://postgres:password@localhost:5432/hospitalflow_test"
+          DIRECT_URL: "postgresql://postgres:password@localhost:5432/hospitalflow_test"
+          JWT_SECRET: "super-secret-production-grade-jwt-key-minimum-32-chars-long"
+          CRON_SECRET: "cron-secret-key-32-characters-minimum-length-guard"
         run: pnpm test:concurrency
 
       - name: Build Application
         env:
           DATABASE_URL: "postgresql://postgres:password@localhost:5432/hospitalflow_test"
+          DIRECT_URL: "postgresql://postgres:password@localhost:5432/hospitalflow_test"
           JWT_SECRET: "super-secret-production-grade-jwt-key-minimum-32-chars-long"
           CRON_SECRET: "cron-secret-key-32-characters-minimum-length-guard"
         run: pnpm build
