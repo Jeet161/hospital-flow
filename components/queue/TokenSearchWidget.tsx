@@ -47,37 +47,43 @@ export default function TokenSearchWidget() {
   };
 
   return (
-    <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-teal-700/20 shadow-sm space-y-5">
-      <div className="text-center sm:text-left">
-        <span className="text-xs font-bold uppercase tracking-wider text-teal-800 flex items-center gap-1.5">
-          <Search className="w-4 h-4 text-teal-700" />
-          Live Token & Queue Status Finder
+    <div className="bg-white/95 backdrop-blur-sm rounded-3xl p-6 sm:p-8 border border-teal-200/90 shadow-md shadow-teal-900/5 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-teal-100/80 pb-4">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-teal-800 flex items-center gap-1.5">
+            <Search className="w-3.5 h-3.5 text-teal-600" />
+            Live Queue Status Finder
+          </span>
+          <h3 className="text-xl sm:text-2xl font-black text-teal-950 mt-1">
+            Check Your Real-Time Queue Status
+          </h3>
+        </div>
+        <span className="text-[11px] text-teal-800/80 font-medium bg-teal-50 px-3 py-1 rounded-full border border-teal-100 self-start sm:self-auto">
+          Instant Live Lookup
         </span>
-        <h3 className="text-xl sm:text-2xl font-black text-teal-950 mt-1">
-          Check Your Real-Time Queue Status
-        </h3>
-        <p className="text-xs text-teal-900/70 mt-1">
-          Enter your exact Token Number (e.g. <strong className="font-mono text-teal-950">C-001</strong>), Visit ID (e.g. <strong className="font-mono text-teal-950">V-000006</strong>), registered Phone Number, or Patient Name.
-        </p>
       </div>
+
+      <p className="text-xs text-teal-900/70 -mt-2">
+        Enter your Token Number (e.g. <strong className="font-mono text-teal-950 bg-teal-50 px-1.5 py-0.5 rounded border border-teal-200">C-001</strong>), Visit ID (e.g. <strong className="font-mono text-teal-950 bg-teal-50 px-1.5 py-0.5 rounded border border-teal-200">V-000006</strong>), registered Phone, or Patient Name.
+      </p>
 
       <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground">
-            <Search className="w-4 h-4 text-teal-700" />
+            <Search className="w-4 h-4 text-teal-600" />
           </div>
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by token (C-001), visit (V-000006), or phone..."
-            className="w-full pl-10 pr-3 py-3 border border-teal-200 rounded-xl text-teal-950 text-sm font-semibold focus:ring-teal-700 focus:border-teal-700"
+            placeholder="Search by token (C-001), visit (V-000006), phone, or name..."
+            className="w-full pl-10 pr-4 py-3 bg-[#F9FBFB] border border-teal-200 rounded-2xl text-teal-950 text-sm font-semibold placeholder:text-teal-900/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-700/30 focus:border-teal-700 transition"
           />
         </div>
         <button
           type="submit"
           disabled={loading || !query.trim()}
-          className="py-3 px-6 bg-teal-800 hover:bg-teal-900 text-white font-bold rounded-xl text-sm transition shadow-sm disabled:opacity-50 flex items-center justify-center space-x-2 flex-shrink-0"
+          className="py-3 px-6 bg-gradient-to-r from-teal-800 to-emerald-800 hover:from-teal-900 hover:to-emerald-900 text-white font-bold rounded-2xl text-sm transition shadow-sm hover:shadow disabled:opacity-50 flex items-center justify-center space-x-2 flex-shrink-0"
         >
           {loading ? (
             <RefreshCw className="w-4 h-4 animate-spin" />
@@ -92,19 +98,28 @@ export default function TokenSearchWidget() {
 
       {/* Active Device Token Quick Action */}
       {activeUserToken && (
-        <div className="p-3.5 bg-teal-50 border border-teal-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex items-center space-x-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-            <span className="text-xs font-bold text-teal-950 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-teal-700" />
-              Your Active Booking: <strong className="font-mono text-teal-900 bg-white px-2 py-0.5 rounded border border-teal-200">{activeUserToken.tokenNumber}</strong>
-              <span className="text-teal-700 font-normal">({activeUserToken.visitNumber})</span>
+        <div className="p-4 bg-gradient-to-r from-teal-50/90 to-emerald-50/80 border border-teal-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+          <div className="flex items-center space-x-3">
+            <span className="relative flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
             </span>
+            <div className="text-xs font-bold text-teal-950 flex flex-wrap items-center gap-1.5">
+              <span>Your Active Booking:</span>
+              <strong className="font-mono text-teal-900 bg-white px-2.5 py-0.5 rounded-lg border border-teal-200 shadow-2xs">
+                {activeUserToken.tokenNumber}
+              </strong>
+              {activeUserToken.visitNumber && (
+                <span className="font-mono text-[11px] text-teal-700 font-medium">
+                  ({activeUserToken.visitNumber})
+                </span>
+              )}
+            </div>
           </div>
 
           <Link
             href={`/track/${activeUserToken.rawLinkToken || activeUserToken.tokenNumber}`}
-            className="px-3.5 py-1.5 bg-teal-800 hover:bg-teal-900 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 shrink-0"
+            className="px-4 py-2 bg-teal-800 hover:bg-teal-900 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 shrink-0 self-start sm:self-auto"
           >
             <span>Open Live Tracker</span>
             <ArrowRight className="w-3.5 h-3.5" />

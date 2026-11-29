@@ -146,7 +146,23 @@ export class QueueService {
       }
 
       if (specialtyVisitFilter) {
-        nextToken = await prisma.token.findFirst({
+        // Paired Doctor & Capacity Overflow Logic:
+        // Identify whether current counter is Lead or Secondary.
+        const isLead = counter.label.toLowerCase().includes("lead") || !counter.label.toLowerCase().includes("secondary");
+
+        // Find the peer doctor of the same specialty
+        const peerCounter = await prisma.counter.findFirst({
+          where: {
+            departmentId,
+            id: { not: counterId },
+            specialty: counter.specialty,
+            status: "OPEN",
+            onEmergencyLeave: false,
+          },
+        });
+
+        // Fetch all waiting tokens in FIFO order for this specialty
+        const waitingForSpecialty = await prisma.token.findMany({
           where: {
             departmentId,
             state: TokenState.WAITING,
@@ -154,6 +170,29 @@ export class QueueService {
           },
           orderBy: [{ createdAt: "asc" }, { seq: "asc" }],
         });
+
+        if (waitingForSpecialty.length > 0) {
+          if (peerCounter) {
+            // Both Lead and Secondary are active
+            if (isLead) {
+              // Lead doctor serves the head of queue (positions 1, 2, 3...)
+              nextToken = waitingForSpecialty[0];
+            } else {
+              // Secondary doctor serves patients from position 4 onwards (> 3 overflow)
+              // If queue <= 3, secondary doctor only steps in if Lead is occupied
+              if (waitingForSpecialty.length > 3) {
+                // Pick the overflow patient (4th in line, index 3), or earliest uncalled overflow
+                nextToken = waitingForSpecialty[3] || waitingForSpecialty[0];
+              } else {
+                // If Lead already has an active patient, secondary assists with the remaining waiting patient
+                nextToken = waitingForSpecialty[0];
+              }
+            }
+          } else {
+            // Single doctor active (e.g. peer is closed/emergency leave) -> takes next in FIFO
+            nextToken = waitingForSpecialty[0];
+          }
+        }
       } else if (spec.includes("relief") || spec.includes("emergency")) {
         // Relief counter takes any emergency/unassigned waiting token
         nextToken = await prisma.token.findFirst({

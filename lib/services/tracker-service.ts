@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { TokenState, WaitEstimateStatus } from "@/lib/generated/client";
 import { memoryCache } from "@/lib/cache";
+import { TimetableService } from "@/lib/services/timetable-service";
 
 export class TrackerService {
   /**
@@ -259,17 +260,45 @@ export class TrackerService {
 
     const counterOnEmergencyLeave = activeToken.counter?.onEmergencyLeave || false;
 
-    // Calculate dynamic doctor turn time for waiting patients:
-    // If patient is waiting, estimate turn time based on:
-    // 1. Median duration of doctor's specialty/department (default 12 mins)
-    // 2. Active patient in service on this doctor's counter
-    // 3. Patients ahead in queue for this exact doctor/specialty
+    // Retrieve Paired Doctor Timetable & 3+ Capacity Overflow Scheduling
+    let pairedTimetable = null;
+    try {
+      if (specialtyKeyword) {
+        pairedTimetable = await TimetableService.getSpecialtyTimetable(
+          activeToken.departmentId,
+          specialtyKeyword,
+          specialtyVisitFilter
+        );
+      }
+    } catch (e) {
+      console.warn("Could not calculate paired timetable:", e);
+    }
+
+    // Dynamic Turn Time Resolution:
+    // Check if patient has a specific scheduled slot in the smart timetable
     let estimatedTurnTime: string | null = null;
     let estimatedTurnMinutes: number | null = null;
+    let scheduledDoctorName = doctorName;
+    let isAssignedSecondaryOverflow = false;
 
-    if (activeToken.state === TokenState.WAITING) {
+    if (pairedTimetable) {
+      const leadSlot = pairedTimetable.leadDoctor?.timetable.find((s) => s.tokenId === activeToken.id);
+      const secondarySlot = pairedTimetable.secondaryDoctor?.timetable.find((s) => s.tokenId === activeToken.id);
+
+      if (secondarySlot) {
+        estimatedTurnTime = secondarySlot.scheduledTime;
+        estimatedTurnMinutes = secondarySlot.estimatedMinutesFromNow;
+        scheduledDoctorName = secondarySlot.doctorName;
+        isAssignedSecondaryOverflow = secondarySlot.isOverflow;
+      } else if (leadSlot) {
+        estimatedTurnTime = leadSlot.scheduledTime;
+        estimatedTurnMinutes = leadSlot.estimatedMinutesFromNow;
+        scheduledDoctorName = leadSlot.doctorName;
+      }
+    }
+
+    if (!estimatedTurnTime && activeToken.state === TokenState.WAITING) {
       const perPatientDuration = 12; // average consultation duration in minutes
-      // If there's an active patient in service at this specialist's desk, calculate remaining time
       estimatedTurnMinutes = Math.max(5, (patientsAhead + 1) * perPatientDuration);
 
       const targetDate = new Date(Date.now() + estimatedTurnMinutes * 60 * 1000);
@@ -344,17 +373,23 @@ export class TrackerService {
         departmentName: activeToken.department.name,
         departmentCode: activeToken.department.code,
         counterLabel: activeToken.counter?.label || null,
-        assignedDoctorName: doctorName,
+        assignedDoctorName: scheduledDoctorName,
         doctorSpecialty: doctorSpecialty || "General Medicine",
         counterOnEmergencyLeave,
         treatmentNotes: activeToken.treatmentNotes || null,
         patientsAhead,
         estimatedTurnTime,
         estimatedTurnMinutes,
+        isAssignedSecondaryOverflow,
       },
+      pairedTimetable,
       estimate: {
-        minutes: activeToken.waitEstimate?.minutes ?? null,
-        status: activeToken.waitEstimate?.status ?? WaitEstimateStatus.UNAVAILABLE,
+        minutes: (activeToken.waitEstimate?.minutes && activeToken.waitEstimate.minutes > 0)
+          ? activeToken.waitEstimate.minutes
+          : (estimatedTurnMinutes ?? Math.max(5, (patientsAhead + 1) * 12)),
+        status: (activeToken.waitEstimate?.status && activeToken.waitEstimate.status !== WaitEstimateStatus.UNAVAILABLE)
+          ? activeToken.waitEstimate.status
+          : (activeToken.state === TokenState.WAITING ? WaitEstimateStatus.OK : WaitEstimateStatus.UNAVAILABLE),
         computedAt: activeToken.waitEstimate?.computedAt ?? activeToken.createdAt,
         stale: activeToken.waitEstimate?.stale ?? false,
       },

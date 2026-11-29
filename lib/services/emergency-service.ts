@@ -68,7 +68,7 @@ export class DoctorEmergencyService {
 
     let reassignedToken = null;
 
-    // 2. If a patient was active (CALLED or IN_SERVICE) with this departing doctor:
+    // 2. Transfer active patient and all waiting tokens assigned to departing doctor
     const activeToken = await prisma.token.findFirst({
       where: {
         counterId,
@@ -76,18 +76,18 @@ export class DoctorEmergencyService {
       },
     });
 
-    if (activeToken) {
-      if (targetRelief) {
-        // Open relief counter and immediately transfer active patient
-        await prisma.counter.update({
-          where: { id: targetRelief.id },
-          data: {
-            status: "OPEN",
-            doctorAvailable: true,
-            onEmergencyLeave: false,
-          },
-        });
+    if (targetRelief) {
+      // Ensure target relief counter is OPEN and ready to receive patients
+      await prisma.counter.update({
+        where: { id: targetRelief.id },
+        data: {
+          status: "OPEN",
+          doctorAvailable: true,
+          onEmergencyLeave: false,
+        },
+      });
 
+      if (activeToken) {
         reassignedToken = await prisma.token.update({
           where: { id: activeToken.id },
           data: {
@@ -96,7 +96,22 @@ export class DoctorEmergencyService {
             treatmentNotes: `Urgent emergency handoff: transferred to ${targetRelief.doctorName} (${targetRelief.label}). Reason: ${reason || "Primary doctor called for hospital emergency"}`,
           },
         });
-      } else {
+      }
+
+      // Reassign all waiting tokens previously tagged with departing doctor
+      await prisma.token.updateMany({
+        where: {
+          departmentId: departingCounter.departmentId,
+          state: "WAITING",
+          assignedDoctorName: departingCounter.doctorName,
+        },
+        data: {
+          assignedDoctorName: targetRelief.doctorName,
+          treatmentNotes: `Doctor called for emergency. Seamlessly reassigned to ${targetRelief.doctorName} (${targetRelief.label}).`,
+        },
+      });
+    } else {
+      if (activeToken) {
         // Revert active token to head of WAITING line so they are prioritized next
         reassignedToken = await prisma.token.update({
           where: { id: activeToken.id },

@@ -56,6 +56,7 @@ interface DepartmentData {
   name: string;
   counters: Counter[];
   tokens: Token[];
+  pairedTimetables?: Record<string, any>;
 }
 
 /**
@@ -876,6 +877,140 @@ export default function DepartmentWorkspacePage({
               </div>
             )}
           </div>
+
+          {/* Smart Paired Timetable & 3+ Capacity Overflow Schedule */}
+          {selectedCounter?.specialty && deptData.pairedTimetables?.[selectedCounter.specialty] && (() => {
+            const tt = deptData.pairedTimetables[selectedCounter.specialty];
+            const isLeadDesk = selectedCounter.label.toLowerCase().includes("lead") || !selectedCounter.label.toLowerCase().includes("secondary");
+            const leadDoc = tt.leadDoctor;
+            const secDoc = tt.secondaryDoctor;
+
+            return (
+              <div className="bg-white rounded-3xl p-6 border border-[#D1E5DE] shadow-sm space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-teal-100 pb-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <h2 className="text-sm font-black text-teal-950 uppercase tracking-wide">
+                        Paired Doctor Timetable & Capacity Flow
+                      </h2>
+                    </div>
+                    <p className="text-xs text-teal-900/70 mt-0.5">
+                      Specialty: <strong className="text-teal-950">{selectedCounter.specialty}</strong> • Auto-Overflow Threshold:{" "}
+                      <strong>3 Patients</strong>
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {tt.isOverflowActive ? (
+                      <span className="px-2.5 py-1 bg-amber-100 text-amber-900 border border-amber-300 rounded-full text-xs font-bold animate-pulse">
+                        ⚡ 3+ Overflow Active (Sharing Queue)
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-1 bg-teal-50 text-teal-800 border border-teal-200 rounded-full text-xs font-semibold">
+                        Lead Attending Queue (≤3 Patients)
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* 2-Column Timetable Grid (Lead vs Secondary) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Lead Doctor Column */}
+                  <div className={`p-4 rounded-2xl border ${isLeadDesk ? "bg-teal-50/70 border-teal-300 shadow-2xs" : "bg-[#F9FCFB] border-teal-100"}`}>
+                    <div className="flex items-center justify-between border-b border-teal-200/80 pb-2 mb-3">
+                      <div>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-800 text-white uppercase tracking-wider">
+                          Lead Specialist
+                        </span>
+                        <h3 className="font-extrabold text-sm text-teal-950 mt-1">{leadDoc?.doctorName || "Lead Doctor"}</h3>
+                        <p className="text-[11px] text-teal-800/80 font-medium">{leadDoc?.counterLabel || "Desk"}</p>
+                      </div>
+                      <div className="text-right">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${leadDoc?.onEmergencyLeave ? "bg-red-100 text-red-900 border-red-300" : "bg-emerald-100 text-emerald-900 border-emerald-300"}`}>
+                          {leadDoc?.onEmergencyLeave ? "EMERGENCY LEAVE" : leadDoc?.status || "OPEN"}
+                        </span>
+                        <p className="text-xs font-bold text-teal-950 mt-1">{leadDoc?.timetable?.length || 0} scheduled</p>
+                      </div>
+                    </div>
+
+                    {leadDoc?.timetable && leadDoc.timetable.length > 0 ? (
+                      <div className="space-y-2">
+                        {leadDoc.timetable.map((slot: any, idx: number) => (
+                          <div key={slot.tokenId} className="p-2.5 bg-white rounded-xl border border-teal-100 flex items-center justify-between text-xs shadow-2xs">
+                            <div className="flex items-center gap-2">
+                              <span className="font-black text-teal-900 bg-teal-50 px-2 py-0.5 rounded border border-teal-200 font-mono">
+                                #{slot.tokenNumber}
+                              </span>
+                              <span className="font-bold text-teal-950">{slot.patientName}</span>
+                            </div>
+                            <div className="text-right">
+                              <span className="font-bold text-teal-800">{slot.scheduledTime}</span>
+                              <span className="text-[10px] text-teal-600 block">(in ~{slot.estimatedMinutesFromNow}m)</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-teal-900/50 italic py-2 text-center">No queue slots booked currently</p>
+                    )}
+                  </div>
+
+                  {/* Secondary Doctor Column */}
+                  <div className={`p-4 rounded-2xl border ${!isLeadDesk ? "bg-teal-50/70 border-teal-300 shadow-2xs" : "bg-[#F9FCFB] border-teal-100"}`}>
+                    <div className="flex items-center justify-between border-b border-teal-200/80 pb-2 mb-3">
+                      <div>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-700 text-white uppercase tracking-wider">
+                          Secondary Relief Specialist
+                        </span>
+                        <h3 className="font-extrabold text-sm text-teal-950 mt-1">{secDoc?.doctorName || "Secondary Doctor"}</h3>
+                        <p className="text-[11px] text-teal-800/80 font-medium">{secDoc?.counterLabel || "Desk"}</p>
+                      </div>
+                      <div className="text-right">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${secDoc?.onEmergencyLeave ? "bg-red-100 text-red-900 border-red-300" : "bg-emerald-100 text-emerald-900 border-emerald-300"}`}>
+                          {secDoc?.onEmergencyLeave ? "EMERGENCY LEAVE" : secDoc?.status || "OPEN"}
+                        </span>
+                        <p className="text-xs font-bold text-teal-950 mt-1">{secDoc?.timetable?.length || 0} scheduled</p>
+                      </div>
+                    </div>
+
+                    {secDoc?.timetable && secDoc.timetable.length > 0 ? (
+                      <div className="space-y-2">
+                        {secDoc.timetable.map((slot: any, idx: number) => (
+                          <div key={slot.tokenId} className="p-2.5 bg-white rounded-xl border border-teal-100 flex items-center justify-between text-xs shadow-2xs">
+                            <div className="flex items-center gap-2">
+                              <span className="font-black text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-mono">
+                                #{slot.tokenNumber}
+                              </span>
+                              <div>
+                                <span className="font-bold text-teal-950">{slot.patientName}</span>
+                                {slot.isOverflow && (
+                                  <span className="ml-1.5 px-1.5 py-0.2 bg-amber-100 text-amber-900 rounded text-[9px] font-bold">
+                                    3+ Overflow
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <span className="font-bold text-teal-800">{slot.scheduledTime}</span>
+                              <span className="text-[10px] text-teal-600 block">(in ~{slot.estimatedMinutesFromNow}m)</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="py-3 text-center text-xs text-teal-900/60">
+                        <p className="font-medium">Secondary Doctor on Standby</p>
+                        <p className="text-[11px] text-teal-700/70 mt-0.5">
+                          Activates automatically when queue crosses 3 patients or on emergency hand-off.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Department Counters & Emergency Panel */}
           <div className="bg-white rounded-3xl p-6 border border-[#D1E5DE] shadow-sm space-y-4">

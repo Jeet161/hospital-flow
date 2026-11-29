@@ -38,6 +38,14 @@ interface TrackerData {
     patientsAhead: number;
     estimatedTurnTime?: string | null;
     estimatedTurnMinutes?: number | null;
+    isAssignedSecondaryOverflow?: boolean;
+  };
+  pairedTimetable?: {
+    specialty: string;
+    isOverflowActive: boolean;
+    overflowThreshold: number;
+    leadDoctor?: { doctorName: string; counterLabel: string };
+    secondaryDoctor?: { doctorName: string; counterLabel: string };
   };
   estimate: {
     minutes: number | null;
@@ -283,14 +291,19 @@ export default function PatientTrackerPage({
                       <div className="flex items-center text-xs font-bold text-emerald-800 uppercase tracking-wider gap-1.5 mb-0.5">
                         <Clock className="w-3.5 h-3.5 text-emerald-700" />
                         <span>Estimated Call Time</span>
+                        {currentToken.isAssignedSecondaryOverflow && (
+                          <span className="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded text-[9px] font-extrabold normal-case">
+                            ⚡ Fast-Track Overflow Room
+                          </span>
+                        )}
                       </div>
                       <p className="text-xl font-extrabold text-emerald-950">
                         Around {currentToken.estimatedTurnTime}
                       </p>
                       <p className="text-[11px] text-emerald-800/80 font-medium mt-0.5">
                         {currentToken.patientsAhead === 0
-                          ? "You are next in line! Please stay near the room."
-                          : `${currentToken.patientsAhead} patient${currentToken.patientsAhead > 1 ? "s" : ""} ahead of you with ${currentToken.assignedDoctorName}`}
+                          ? `You are next in line! Attended by ${currentToken.assignedDoctorName}.`
+                          : `${currentToken.patientsAhead} patient${currentToken.patientsAhead > 1 ? "s" : ""} ahead with ${currentToken.assignedDoctorName}`}
                       </p>
                     </div>
                     <div className="px-3 py-1.5 bg-emerald-100 text-emerald-900 rounded-xl text-xs font-bold whitespace-nowrap shadow-xs">
@@ -311,7 +324,11 @@ export default function PatientTrackerPage({
                         <span className="text-base font-bold text-muted-foreground">Unavailable</span>
                       ) : (
                         <>
-                          ~{currentToken.estimatedTurnMinutes ?? estimate.minutes ?? 0}{" "}
+                          ~{(currentToken.estimatedTurnMinutes && currentToken.estimatedTurnMinutes > 0)
+                            ? currentToken.estimatedTurnMinutes
+                            : (estimate.minutes && estimate.minutes > 0)
+                            ? estimate.minutes
+                            : Math.max(5, (currentToken.patientsAhead + 1) * 12)}{" "}
                           <span className="text-xs font-normal text-muted-foreground">min</span>
                         </>
                       )}

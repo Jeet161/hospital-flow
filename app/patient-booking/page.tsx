@@ -550,7 +550,11 @@ export default function PatientBookingPage() {
                       <span className="text-sm font-bold text-muted-foreground">Unavailable</span>
                     ) : (
                       <>
-                        ~{activeToken.currentToken.estimatedTurnMinutes ?? (activeToken.estimate.minutes && activeToken.estimate.minutes > 0 ? activeToken.estimate.minutes : Math.max(5, (activeToken.currentToken.patientsAhead + 1) * 12))}{" "}
+                        ~{(activeToken.currentToken.estimatedTurnMinutes && activeToken.currentToken.estimatedTurnMinutes > 0)
+                          ? activeToken.currentToken.estimatedTurnMinutes
+                          : (activeToken.estimate?.minutes && activeToken.estimate.minutes > 0)
+                          ? activeToken.estimate.minutes
+                          : Math.max(5, (activeToken.currentToken.patientsAhead + 1) * 12)}{" "}
                         <span className="text-xs font-normal text-muted-foreground">min</span>
                       </>
                     )}

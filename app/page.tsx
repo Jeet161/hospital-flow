@@ -19,19 +19,24 @@ import {
 
 export default function OpeningPaperPage() {
   return (
-    <div className="min-h-screen bg-[#F1F7F5] flex flex-col justify-between">
+    <div className="min-h-screen bg-gradient-to-b from-[#EBF5F1] via-[#F4F9F7] to-[#F1F7F5] flex flex-col justify-between selection:bg-teal-200 selection:text-teal-900">
       {/* Top Navbar */}
-      <header className="border-b border-[#D1E5DE] bg-white/90 backdrop-blur sticky top-0 z-40 px-6 py-4 flex items-center justify-between shadow-sm">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-teal-800 text-white flex items-center justify-center font-black text-xl shadow-sm">
+      <header className="border-b border-[#D1E5DE]/80 bg-white/85 backdrop-blur-md sticky top-0 z-40 px-6 sm:px-10 py-3.5 flex items-center justify-between shadow-xs">
+        <div className="flex items-center space-x-3.5">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-800 text-white flex items-center justify-center font-black text-xl shadow-md shadow-teal-900/10">
             HF
           </div>
           <div>
-            <span className="text-xl font-extrabold text-teal-950 leading-tight block">
-              HospitalFlow
-            </span>
-            <span className="text-[11px] font-semibold text-teal-800 tracking-wide block">
-              System Architecture & Patient Flow Portal
+            <div className="flex items-center gap-2">
+              <span className="text-xl font-extrabold text-teal-950 tracking-tight block">
+                HospitalFlow
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                Live 2.0
+              </span>
+            </div>
+            <span className="text-[11px] font-semibold text-teal-700/90 tracking-wide block">
+              Synchronized Patient Flow & Clinical Queue Platform
             </span>
           </div>
         </div>
@@ -39,44 +44,47 @@ export default function OpeningPaperPage() {
         <div className="flex items-center space-x-3">
           <Link
             href="/about-estimates"
-            className="hidden sm:inline-block text-xs font-semibold text-teal-800 hover:underline"
+            className="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 hover:text-teal-950 px-3 py-1.5 rounded-lg hover:bg-teal-50 transition"
           >
-            Wait Time Math
+            <Clock className="w-3.5 h-3.5 text-teal-600" />
+            <span>Wait Time Math</span>
           </Link>
           <Link
             href="/patient-booking"
-            className="px-4 py-2 text-xs font-bold text-white bg-teal-800 hover:bg-teal-900 rounded-xl transition shadow-sm flex items-center space-x-1.5"
+            className="px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-teal-800 to-emerald-800 hover:from-teal-900 hover:to-emerald-900 rounded-xl transition shadow-sm hover:shadow flex items-center space-x-2"
           >
             <Calendar className="w-3.5 h-3.5" />
             <span>Book Patient Token</span>
           </Link>
           <Link
             href="/login"
-            className="px-4 py-2 text-xs font-bold text-teal-900 bg-white border border-teal-300 hover:bg-teal-50 rounded-xl transition flex items-center space-x-1.5"
+            className="px-4 py-2.5 text-xs font-bold text-teal-950 bg-white border border-teal-300/80 hover:bg-teal-50/80 rounded-xl transition shadow-2xs flex items-center space-x-1.5"
           >
-            <Lock className="w-3.5 h-3.5" />
+            <Lock className="w-3.5 h-3.5 text-teal-700" />
             <span>Staff Login</span>
           </Link>
         </div>
       </header>
 
       {/* Hero Opening Paper Document */}
-      <main className="max-w-5xl mx-auto px-6 py-12 space-y-16">
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-14 space-y-14">
         {/* Paper Title Banner */}
-        <section className="text-center space-y-4 max-w-3xl mx-auto">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 bg-teal-100 text-teal-900 rounded-full text-xs font-bold">
+        <section className="text-center space-y-5 max-w-3xl mx-auto">
+          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 bg-white border border-teal-200/90 text-teal-900 rounded-full text-xs font-bold shadow-xs">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <Sparkles className="w-3.5 h-3.5 text-teal-700" />
-            <span>HospitalFlow Clinical System Specification</span>
+            <span>Intelligent Clinical Queue Synchronization</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-black text-teal-950 tracking-tight leading-tight">
-            One Visit ID. One Token Per Department.<br />
-            <span className="text-teal-800">A Wait Time Patients Can Trust.</span>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-teal-950 tracking-tight leading-[1.12]">
+            One Visit ID. One Token.<br />
+            <span className="bg-gradient-to-r from-teal-800 via-emerald-800 to-teal-700 bg-clip-text text-transparent">
+              A Wait Time Patients Can Trust.
+            </span>
           </h1>
 
-          <p className="text-sm sm:text-base text-teal-900/80 leading-relaxed font-medium">
-            Hospital queues break down because departments operate as blind silos.
-            HospitalFlow synchronizes Registration, Consultation, Laboratory, Pharmacy, and Checkout onto one unified source of truth.
+          <p className="text-sm sm:text-base text-teal-900/75 leading-relaxed font-medium max-w-2xl mx-auto">
+            Eliminating blind silos across Registration, Consultation, Laboratory, Pharmacy, and Checkout with real-time multi-desk queue synchronization.
           </p>
         </section>
 
