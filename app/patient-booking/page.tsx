@@ -25,6 +25,7 @@ import {
   ExternalLink,
   PlusCircle,
   Hourglass,
+  ChevronDown,
 } from "lucide-react";
 
 interface ActiveTokenData {
@@ -118,6 +119,8 @@ export default function PatientBookingPage() {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [secondsAgo, setSecondsAgo] = useState(0);
+  const [specialtyMenuOpen, setSpecialtyMenuOpen] = useState(false);
+  const [labMenuOpen, setLabMenuOpen] = useState(false);
 
   // Check for existing active token in localStorage on mount
   useEffect(() => {
@@ -827,66 +830,212 @@ export default function PatientBookingPage() {
               </div>
 
               {/* Service Selection: Doctor Consultation OR Lab Test */}
+              {/* Department Choice */}
               <div>
-                <label
-                  htmlFor="targetDept"
-                  className="block text-xs font-bold uppercase tracking-wider text-teal-900 mb-1"
-                >
+                <label className="block text-xs font-bold uppercase tracking-wider text-teal-900 mb-2">
                   Select Starting Department / Service
                 </label>
-                <select
-                  id="targetDept"
-                  value={targetDepartmentCode}
-                  onChange={(e) => setTargetDepartmentCode(e.target.value)}
-                  className="w-full px-4 py-2.5 border border-teal-200 rounded-xl text-teal-950 text-sm focus:ring-teal-700 focus:border-teal-700 bg-white font-bold shadow-2xs"
-                >
-                  <option value="C">Doctor Consultation & OPD (C)</option>
-                  <option value="L">Diagnostic Laboratory (L)</option>
-                </select>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setTargetDepartmentCode("C")}
+                    className={`p-3.5 rounded-2xl border text-left flex items-start space-x-3 transition-all ${
+                      targetDepartmentCode === "C"
+                        ? "bg-gradient-to-br from-teal-50 to-emerald-50 border-teal-600 shadow-sm ring-2 ring-teal-600/20"
+                        : "bg-white border-teal-200/90 hover:bg-teal-50/40 text-teal-900"
+                    }`}
+                  >
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        targetDepartmentCode === "C" ? "bg-teal-800 text-white" : "bg-teal-100/70 text-teal-800"
+                      }`}
+                    >
+                      <Stethoscope className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="font-extrabold text-sm text-teal-950">Doctor Consultation & OPD</p>
+                      <p className="text-[11px] text-teal-800/80 mt-0.5">Specialist clinical rooms & doctors (C)</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTargetDepartmentCode("L")}
+                    className={`p-3.5 rounded-2xl border text-left flex items-start space-x-3 transition-all ${
+                      targetDepartmentCode === "L"
+                        ? "bg-gradient-to-br from-teal-50 to-emerald-50 border-teal-600 shadow-sm ring-2 ring-teal-600/20"
+                        : "bg-white border-teal-200/90 hover:bg-teal-50/40 text-teal-900"
+                    }`}
+                  >
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        targetDepartmentCode === "L" ? "bg-teal-800 text-white" : "bg-teal-100/70 text-teal-800"
+                      }`}
+                    >
+                      <HeartPulse className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="font-extrabold text-sm text-teal-950">Diagnostic Laboratory</p>
+                      <p className="text-[11px] text-teal-800/80 mt-0.5">Blood tests, panels & pathology (L)</p>
+                    </div>
+                  </button>
+                </div>
               </div>
 
               {/* Subtopic: Doctor Specialty (if C) OR Lab Test (if L) */}
               {targetDepartmentCode === "C" ? (
-                <div>
+                <div className="relative">
                   <label
                     htmlFor="doctorSpecialty"
-                    className="block text-xs font-bold uppercase tracking-wider text-teal-900 mb-1"
+                    className="block text-xs font-bold uppercase tracking-wider text-teal-900 mb-1.5"
                   >
                     Select Doctor Specialty
                   </label>
-                  <select
-                    id="doctorSpecialty"
-                    value={doctorSpecialty}
-                    onChange={(e) => setDoctorSpecialty(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-teal-200 rounded-xl text-teal-950 text-sm focus:ring-teal-700 focus:border-teal-700 bg-white font-medium shadow-2xs"
+                  
+                  {/* Custom Dropdown Trigger */}
+                  <button
+                    type="button"
+                    onClick={() => setSpecialtyMenuOpen(!specialtyMenuOpen)}
+                    className={`w-full px-4 py-3 bg-white border rounded-2xl text-left flex items-center justify-between transition shadow-2xs ${
+                      specialtyMenuOpen
+                        ? "border-teal-600 ring-2 ring-teal-600/20"
+                        : "border-teal-300/90 hover:border-teal-400"
+                    }`}
                   >
-                    {DOCTOR_SPECIALTIES.map((spec) => (
-                      <option key={spec.id} value={spec.label}>
-                        {spec.label} — {spec.desc}
-                      </option>
-                    ))}
-                  </select>
+                    <div className="min-w-0 pr-3">
+                      <p className="font-bold text-sm text-teal-950 truncate">{doctorSpecialty}</p>
+                      <p className="text-[11px] text-teal-800/75 truncate mt-0.5">
+                        {DOCTOR_SPECIALTIES.find((s) => s.label === doctorSpecialty)?.desc || "Specialist clinical care"}
+                      </p>
+                    </div>
+                    <div className="w-7 h-7 rounded-lg bg-teal-50 flex items-center justify-center shrink-0 text-teal-800">
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-200 ${
+                          specialtyMenuOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </div>
+                  </button>
+
+                  {/* Custom Dropdown Menu */}
+                  {specialtyMenuOpen && (
+                    <div className="absolute left-0 right-0 z-30 mt-2 p-2 bg-white/95 backdrop-blur-md border border-teal-200 rounded-2xl shadow-xl space-y-1 animate-in fade-in zoom-in-95 duration-100 max-h-72 overflow-y-auto">
+                      {DOCTOR_SPECIALTIES.map((spec) => {
+                        const isSelected = doctorSpecialty === spec.label;
+                        return (
+                          <button
+                            key={spec.id}
+                            type="button"
+                            onClick={() => {
+                              setDoctorSpecialty(spec.label);
+                              setSpecialtyMenuOpen(false);
+                            }}
+                            className={`w-full p-2.5 rounded-xl text-left flex items-start space-x-3 transition-colors ${
+                              isSelected
+                                ? "bg-teal-50 text-teal-950 border border-teal-200"
+                                : "hover:bg-teal-50/50 text-teal-900 border border-transparent"
+                            }`}
+                          >
+                            <div
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                                isSelected ? "bg-teal-800 text-white" : "bg-teal-100/60 text-teal-700"
+                              }`}
+                            >
+                              <Stethoscope className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between">
+                                <p className="font-bold text-xs text-teal-950">{spec.label}</p>
+                                {isSelected && (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 bg-teal-200/80 text-teal-900 rounded">
+                                    Selected
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-teal-800/80 mt-0.5 leading-snug">{spec.desc}</p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               ) : (
-                <div>
+                <div className="relative">
                   <label
                     htmlFor="labTestType"
-                    className="block text-xs font-bold uppercase tracking-wider text-teal-900 mb-1"
+                    className="block text-xs font-bold uppercase tracking-wider text-teal-900 mb-1.5"
                   >
                     Select Laboratory Test
                   </label>
-                  <select
-                    id="labTestType"
-                    value={labTestType}
-                    onChange={(e) => setLabTestType(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-teal-200 rounded-xl text-teal-950 text-sm focus:ring-teal-700 focus:border-teal-700 bg-white font-medium shadow-2xs"
+                  
+                  {/* Custom Dropdown Trigger for Lab */}
+                  <button
+                    type="button"
+                    onClick={() => setLabMenuOpen(!labMenuOpen)}
+                    className={`w-full px-4 py-3 bg-white border rounded-2xl text-left flex items-center justify-between transition shadow-2xs ${
+                      labMenuOpen
+                        ? "border-teal-600 ring-2 ring-teal-600/20"
+                        : "border-teal-300/90 hover:border-teal-400"
+                    }`}
                   >
-                    {LAB_TESTS.map((test) => (
-                      <option key={test.id} value={test.label}>
-                        {test.label} — {test.desc}
-                      </option>
-                    ))}
-                  </select>
+                    <div className="min-w-0 pr-3">
+                      <p className="font-bold text-sm text-teal-950 truncate">{labTestType}</p>
+                      <p className="text-[11px] text-teal-800/75 truncate mt-0.5">
+                        {LAB_TESTS.find((t) => t.label === labTestType)?.desc || "Diagnostic investigation"}
+                      </p>
+                    </div>
+                    <div className="w-7 h-7 rounded-lg bg-teal-50 flex items-center justify-center shrink-0 text-teal-800">
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-200 ${
+                          labMenuOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </div>
+                  </button>
+
+                  {/* Custom Dropdown Menu for Lab */}
+                  {labMenuOpen && (
+                    <div className="absolute left-0 right-0 z-30 mt-2 p-2 bg-white/95 backdrop-blur-md border border-teal-200 rounded-2xl shadow-xl space-y-1 animate-in fade-in zoom-in-95 duration-100 max-h-72 overflow-y-auto">
+                      {LAB_TESTS.map((test) => {
+                        const isSelected = labTestType === test.label;
+                        return (
+                          <button
+                            key={test.id}
+                            type="button"
+                            onClick={() => {
+                              setLabTestType(test.label);
+                              setLabMenuOpen(false);
+                            }}
+                            className={`w-full p-2.5 rounded-xl text-left flex items-start space-x-3 transition-colors ${
+                              isSelected
+                                ? "bg-teal-50 text-teal-950 border border-teal-200"
+                                : "hover:bg-teal-50/50 text-teal-900 border border-transparent"
+                            }`}
+                          >
+                            <div
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                                isSelected ? "bg-teal-800 text-white" : "bg-teal-100/60 text-teal-700"
+                              }`}
+                            >
+                              <HeartPulse className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between">
+                                <p className="font-bold text-xs text-teal-950">{test.label}</p>
+                                {isSelected && (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 bg-teal-200/80 text-teal-900 rounded">
+                                    Selected
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-teal-800/80 mt-0.5 leading-snug">{test.desc}</p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
 
